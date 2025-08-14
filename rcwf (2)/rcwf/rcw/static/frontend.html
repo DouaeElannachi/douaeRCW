@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>RCW Transfers – Frontend</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root { --bg:#0b1020; --panel:#131a33; --muted:#96a0c6; --accent:#6ee7b7; --accent2:#60a5fa; --danger:#ef4444; }
+    *{box-sizing:border-box} body{font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto; margin:0; background:linear-gradient(180deg,#0a0f25,#0b1020 30%,#0b1020); color:#e5e7eb}
+    .container{max-width:1100px; margin:32px auto; padding:0 16px}
+    .card{background:rgba(19,26,51,.9); border:1px solid rgba(255,255,255,.06); border-radius:16px; padding:16px; box-shadow:0 10px 30px rgba(0,0,0,.25)}
+    h1{font-size:28px;margin:0 0 12px} .muted{color:var(--muted)}
+    .row{display:grid; grid-template-columns:repeat(12,1fr); gap:16px}
+    .col-6{grid-column:span 6} .col-4{grid-column:span 4} .col-8{grid-column:span 8} .col-12{grid-column:span 12}
+    @media (max-width:900px){ .col-6,.col-8,.col-4,.col-12{grid-column:span 12} }
+    input,select,button,textarea{border-radius:12px; border:1px solid rgba(255,255,255,.08); background:#0f1530; color:#e5e7eb; padding:10px 12px; font-size:14px; outline:none; width:100%}
+    input:focus,select:focus,textarea:focus{border-color:#3b82f6; box-shadow:0 0 0 3px rgba(59,130,246,.25)}
+    label{font-size:12px; color:var(--muted); display:block; margin:6px 0}
+    .btn{background:#1f2a54; border-color:#233069; cursor:pointer}
+    .btn:hover{filter:brightness(1.08)}
+    .btn-primary{background:linear-gradient(90deg,var(--accent2),#7c3aed)}
+    .btn-danger{background:linear-gradient(90deg,#ef4444,#f59e0b)}
+    .toolbar{display:flex; gap:8px; align-items:center; flex-wrap:wrap}
+    .pill{padding:6px 10px; border-radius:999px; background:#0f1530; border:1px solid rgba(255,255,255,.08); color:#9fb0ff; font-size:12px}
+    .table{width:100%; border-collapse:collapse; font-size:14px}
+    .table th,.table td{border-bottom:1px solid rgba(255,255,255,.08); padding:10px; text-align:left}
+    .right{justify-self:end}
+    .sep{height:1px; background:rgba(255,255,255,.08); margin:12px 0}
+    .link{color:#93c5fd; text-decoration:underline; cursor:pointer}
+    .status{font-size:12px; padding:4px 8px; border-radius:999px; background:#0f1530; border:1px solid rgba(255,255,255,.08)}
+    .ok{color:#34d399} .warn{color:#fbbf24} .bad{color:#f87171}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card" style="margin-bottom:16px">
+      <div class="row">
+        <div class="col-8">
+          <h1>RCW Transfers – Frontend minimal</h1>
+          <div class="muted">Testez l'API (login/register, clients, transactions, dashboard) sans Swagger.</div>
+        </div>
+        <div class="col-4 right" style="display:grid; gap:8px">
+          <label>Base URL
+            <input id="baseUrl" value="http://127.0.0.1:8000" />
+          </label>
+          <div class="toolbar">
+            <span class="pill" id="authState">Non connecté</span>
+            <button class="btn" id="logoutBtn" style="display:none">Se déconnecter</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="col-4">
+        <div class="card">
+          <h3>1) Auth</h3>
+          <label>Email <input id="regEmail" placeholder="agent@example.com" /></label>
+          <label>Nom complet <input id="regName" placeholder="Agent Test" /></label>
+          <label>Mot de passe <input id="regPwd" type="password" value="Passw0rd!" /></label>
+          <label>Rôle
+            <select id="regRole">
+              <option value="agent">agent</option>
+              <option value="supervisor">supervisor</option>
+              <option value="client">client</option>
+            </select>
+          </label>
+          <div class="toolbar">
+            <button class="btn" id="registerBtn">Register</button>
+            <button class="btn-primary" id="loginBtn">Login</button>
+          </div>
+          <div class="muted" id="authMsg" style="margin-top:8px"></div>
+        </div>
+      </div>
+
+      <div class="col-4">
+        <div class="card">
+          <h3>2) Client</h3>
+          <label>Nom <input id="cliName" value="John Doe" /></label>
+          <label>Pays (ISO2) <input id="cliCountry" value="CA" /></label>
+          <label>Téléphone <input id="cliPhone" value="+1-555-0000" /></label>
+          <button class="btn-primary" id="createClientBtn">Créer client</button>
+          <div class="muted" id="clientMsg" style="margin-top:8px"></div>
+        </div>
+      </div>
+
+      <div class="col-4">
+        <div class="card">
+          <h3>3) Transaction</h3>
+          <label>Client ID <input id="txClientId" placeholder="1" /></label>
+          <label>Service
+            <select id="txService">
+              <option>RIA</option>
+              <option>WU</option>
+              <option>MG</option>
+            </select>
+          </label>
+          <label>Montant <input id="txAmount" type="number" value="2500" /></label>
+          <label>Devise <input id="txCurrency" value="CAD" /></label>
+          <label>Référence <input id="txRef" value="TX-0001" /></label>
+          <div class="toolbar">
+            <button class="btn-primary" id="createTxBtn">Créer</button>
+            <button class="btn" id="receiptBtn" title="Télécharger PDF par ID">Reçu PDF</button>
+          </div>
+          <div class="muted" id="txMsg" style="margin-top:8px"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row" style="margin-top:16px">
+      <div class="col-8">
+        <div class="card">
+          <h3>4) Recherche</h3>
+          <div class="row">
+            <div class="col-3"><label>Nom client <input id="qName" placeholder="John" /></label></div>
+            <div class="col-3"><label>Service <select id="qService"><option value="">(tous)</option><option>RIA</option><option>WU</option><option>MG</option></select></label></div>
+            <div class="col-3"><label>Statut <select id="qStatus"><option value="">(tous)</option><option>pending</option><option>validated</option><option>canceled</option></select></label></div>
+            <div class="col-3"><label>Date from <input id="qFrom" type="datetime-local" /></label></div>
+            <div class="col-3"><label>Date to <input id="qTo" type="datetime-local" /></label></div>
+          </div>
+          <div class="toolbar" style="margin-top:6px">
+            <button class="btn" id="searchBtn">Rechercher</button>
+          </div>
+          <div class="sep"></div>
+          <div style="overflow:auto">
+            <table class="table" id="txTable">
+              <thead>
+                <tr><th>ID</th><th>Client</th><th>Service</th><th>Montant</th><th>Devise</th><th>Statut</th><th>Réf</th><th>Créée</th><th>PDF</th></tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div class="col-4">
+        <div class="card">
+          <h3>5) Dashboard</h3>
+          <div class="muted" id="dashMsg">—</div>
+          <canvas id="chartService" height="160"></canvas>
+          <canvas id="chartCurrency" height="160" style="margin-top:12px"></canvas>
+          <div class="toolbar" style="margin-top:8px">
+            <button class="btn" id="refreshDash">Rafraîchir</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const $ = (sel) => document.querySelector(sel);
+    const base = () => $('#baseUrl').value.replace(/\/$/, '');
+    let token = null; let lastTxId = null; let charts = {};
+
+    function setAuthState(){
+      $('#authState').textContent = token? 'Connecté' : 'Non connecté';
+      $('#logoutBtn').style.display = token? 'inline-block':'none';
+    }
+
+    async function api(path, {method='GET', body=null, auth=true}={}){
+      const headers = { 'Content-Type': 'application/json' };
+      if(auth && token) headers['Authorization'] = `Bearer ${token}`;
+      const res = await fetch(`${base()}${path}`, { method, headers, body: body? JSON.stringify(body): null });
+      if(!res.ok){
+        const txt = await res.text();
+        throw new Error(`${res.status} ${res.statusText}: ${txt}`);
+      }
+      const ct = res.headers.get('content-type')||'';
+      if(ct.includes('application/json')) return res.json();
+      return res.blob();
+    }
+
+    // Auth
+    $('#registerBtn').onclick = async () => {
+      try{
+        const data = await api('/users/register', { method:'POST', auth:false, body:{
+          email: $('#regEmail').value || 'agent@example.com',
+          password: $('#regPwd').value || 'Passw0rd!',
+          full_name: $('#regName').value || 'Agent Test',
+          role: $('#regRole').value || 'agent'
+        }});
+        $('#authMsg').textContent = `Utilisateur créé: ${data.email}`;
+      }catch(e){ $('#authMsg').textContent = e.message; }
+    };
+
+    $('#loginBtn').onclick = async () => {
+      try{
+        const data = await api('/users/login', { method:'POST', auth:false, body:{
+          email: $('#regEmail').value || 'agent@example.com',
+          password: $('#regPwd').value || 'Passw0rd!'
+        }});
+        token = data.access_token; setAuthState(); $('#authMsg').textContent = 'Connecté.';
+      }catch(e){ $('#authMsg').textContent = e.message; }
+    };
+
+    $('#logoutBtn').onclick = () => { token=null; setAuthState(); };
+
+    // Client
+    $('#createClientBtn').onclick = async () => {
+      try{
+        const c = await api('/clients', { method:'POST', body:{
+          name: $('#cliName').value,
+          country: $('#cliCountry').value,
+          phone: $('#cliPhone').value
+        }});
+        $('#clientMsg').textContent = `Client #${c.id} créé.`;
+        $('#txClientId').value = c.id;
+      }catch(e){ $('#clientMsg').textContent = e.message; }
+    };
+
+    // Transaction
+    $('#createTxBtn').onclick = async () => {
+      try{
+        const t = await api('/transactions', { method:'POST', body:{
+          client_id: Number($('#txClientId').value),
+          service: $('#txService').value,
+          amount: Number($('#txAmount').value),
+          currency: $('#txCurrency').value,
+          reference: $('#txRef').value
+        }});
+        lastTxId = t.id; $('#txMsg').textContent = `Transaction #${t.id} créée.`;
+        renderTable([t], true);
+        refreshDash();
+      }catch(e){ $('#txMsg').textContent = e.message; }
+    };
+
+    $('#receiptBtn').onclick = async () => {
+      try{
+        const id = lastTxId || Number(prompt('ID transaction pour reçu PDF:'));
+        if(!id) return;
+        const blob = await api(`/transactions/${id}/receipt.pdf`, { auth:true });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href = url; a.download = `receipt-${id}.pdf`; a.click();
+        setTimeout(()=>URL.revokeObjectURL(url), 2000);
+      }catch(e){ alert(e.message); }
+    };
+
+    // Recherche
+    $('#searchBtn').onclick = async () => {
+      try{
+        const q = new URLSearchParams();
+        if($('#qName').value) q.set('client_name',$('#qName').value);
+        if($('#qService').value) q.set('service',$('#qService').value);
+        if($('#qStatus').value) q.set('status',$('#qStatus').value);
+        if($('#qFrom').value) q.set('date_from', new Date($('#qFrom').value).toISOString());
+        if($('#qTo').value) q.set('date_to', new Date($('#qTo').value).toISOString());
+        const items = await api('/transactions'+(q.toString()?`?${q.toString()}`:''));
+        renderTable(items);
+      }catch(e){ alert(e.message); }
+    };
+
+    function renderTable(items, append=false){
+      const tbody = $('#txTable tbody'); if(!append) tbody.innerHTML='';
+      for(const t of items){
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${t.id}</td>
+          <td>${t.client?.name ?? ''}</td>
+          <td>${t.service}</td>
+          <td>${Number(t.amount).toFixed(2)}</td>
+          <td>${t.currency}</td>
+          <td><span class="status ${t.status==='validated'?'ok':t.status==='pending'?'warn':'bad'}">${t.status}</span></td>
+          <td>${t.reference}</td>
+          <td>${new Date(t.created_at||Date.now()).toLocaleString()}</td>
+          <td><span class="link" data-id="${t.id}">PDF</span></td>
+        `;
+        tbody.appendChild(tr);
+      }
+      tbody.querySelectorAll('.link').forEach(a=>{
+        a.onclick = async (e)=>{
+          const id = e.target.getAttribute('data-id');
+          const blob = await api(`/transactions/${id}/receipt.pdf`,{auth:true});
+          const url = URL.createObjectURL(blob); const dl = document.createElement('a'); dl.href=url; dl.download=`receipt-${id}.pdf`; dl.click();
+          setTimeout(()=>URL.revokeObjectURL(url), 2000);
+        };
+      });
+    }
+
+    // Dashboard
+    async function refreshDash(){
+      try{
+        const d = await api('/dashboard/totals');
+        $('#dashMsg').textContent = `Total: ${d.total_amount?.toFixed(2)}`;
+        drawChart('chartService', 'Montant par service', d.by_service || {});
+        drawChart('chartCurrency', 'Montant par devise', d.by_currency || {});
+      }catch(e){ $('#dashMsg').textContent = e.message; }
+    }
+    $('#refreshDash').onclick = refreshDash;
+
+    function drawChart(canvasId, title, data){
+      const ctx = document.getElementById(canvasId);
+      const labels = Object.keys(data); const vals = Object.values(data);
+      if(charts[canvasId]) charts[canvasId].destroy();
+      charts[canvasId] = new Chart(ctx, { type:'bar', data:{ labels, datasets:[{ label:title, data: vals }] }, options:{
+        scales:{ y:{ beginAtZero:true } }, plugins:{ legend:{display:false} }
+      }});
+    }
+
+    setAuthState();
+  </script>
+</body>
+</html>
